@@ -3,13 +3,19 @@
 ## Problem
 TaskaBella and Rocket Fuel ran a randomized ad experiment to measure whether showing the campaign creative (treatment) drives more conversions than showing a PSA (control). The business decision is whether campaign spend creates incremental value, where and when it works best, and how to optimize future budget allocation.
 
+- Cost Per Thousand Impressions (CPM): $9
+- Converting a User is Worth: $40
+
+Caveat: As with any study treatment v control can be imperfect in ways we cannot track. There may be some leakage, with users in control getting exposed to treatment through other means, for instance a friend sharing the ad.
+
 ## Key Findings
-- The experiment included 564,577 treatment users and 23,524 control users.
+- The experiment included 564,577 treatment users and 23,524 control users. This is roughly a ratio of 96%/4%. Its on the aggresive side of trying to forgo opportunty cost from a control group.
 - Average impressions per user were nearly identical across groups (24.82 treatment vs 24.76 control), supporting a clean randomization check.
 - Conversion rate was 2.55% in treatment vs 1.79% in control, a statistically significant uplift.
 - Estimated lift was +0.77 percentage points absolute and +43.1% relative (unadjusted benchmark).
 - After imbalance adjustment, relative lift remained strong: ~42.17% with adjusted regression and ~41.01% with IPW.
 - Incremental campaign revenue (vs control baseline) was about $173.7K, with an estimated campaign ROI of 32.2%.
+- Treatment-only ROI was 37.7%, which is the most relevant operational ROI for paid treatment traffic.
 - The control holdout carried an estimated opportunity cost of about $7.24K in forgone revenue.
 - Performance varied by timing: strongest statistically significant effects appeared on Monday, Tuesday, Wednesday, Friday, and Saturday, and during 9am-2pm, 8pm, and 12am windows.
 - Frequency effects were strongest in mid-range exposure bands, with evidence of highest lift around 81-120 impressions and practical effectiveness in the 41-160 range.
@@ -38,10 +44,11 @@ The analysis follows a causal experiment framework:
 All hypothesis testing uses a 5% significance threshold.
 
 ### Addressing Imbalance
-- Overall traffic was intentionally imbalanced (large treatment group, smaller control holdout), so inference focused on rates and lift rather than raw counts.
+- Overall traffic was intentionally imbalanced: 564,577 treatment users vs 23,524 control users (about 96%/4%, or ~24:1). Therefore, inference focused on rates and lift rather than raw conversion counts.
 - Randomization quality was checked using average impressions per user; no statistically meaningful difference was detected between treatment and control, reducing concern that exposure volume biased the main lift estimate.
-- The notebook includes an explicit imbalance-correction section using three approaches: adjusted regression, IPW, and Double Machine Learning setup.
-- Corrected uplift estimates were close to the unadjusted result: ~42.17% (adjusted regression) and ~41.01% (IPW) versus ~43.09% unadjusted, which supports the directional robustness of the campaign effect.
+- The notebook includes an explicit imbalance-correction section using three approaches: adjusted regression, IPW, and a DML setup.
+- Corrected uplift estimates remained close to the unadjusted benchmark: ~42.17% (adjusted regression) and ~41.01% (IPW) versus ~43.09% unadjusted. This is a reduction of only ~0.9 to ~2.1 percentage points, supporting robustness of the core treatment effect.
+- Covariate imbalance checks (day/hour assignment patterns) were addressed by including those covariates in adjustment models rather than relying on naive subgroup comparisons alone.
 - For day/hour/frequency sub-analyses, some buckets had much smaller control samples. These cuts were treated as directional unless statistically significant and supported by sufficient sample size.
 - Frequency-bucket comparisons were treated as non-causal diagnostics because users were not randomized into fixed exposure bins.
 
@@ -50,7 +57,11 @@ The campaign produced meaningful incremental impact:
 - Baseline-adjusted incremental revenue: about $173,719.
 - Estimated campaign cost (including treatment and control impression delivery): about $131,375.
 - Experiment-level ROI: 32.2%.
-- Treatment-only ROI view: 37.7%.
+- Treatment-only ROI: 37.7% (primary business ROI for in-market decision-making).
+
+Why two ROI views are reported:
+- Experiment-level ROI uses full experiment cost (treatment + control impressions), which is appropriate for evaluating test economics.
+- Treatment-only ROI isolates the return on actual campaign delivery to treated users and is the better guide for forward budget decisions after testing.
 
 Interpretation for decisions:
 - Continue investment in this campaign strategy, since treatment delivered statistically significant and financially positive lift.
@@ -62,6 +73,14 @@ Interpretation for decisions:
 The experiment indicates that Rocket Fuel's campaign generated statistically reliable conversion lift and positive financial return. Results also suggest clear levers for optimization (timing and exposure frequency). Main limitations are imbalance in subgroup sample sizes at some hours/frequency bands and non-random assignment across post hoc frequency groups, so frequency-specific conclusions should be treated as directional until validated with a dedicated design.
 
 If marketing asks, the analysis supports continued investment in this campaign! Great work by the team on this experiment and analysis.
+
+## Future Analysis Opportunities
+- Explore interaction effects between timing and frequency to identify optimal delivery patterns.
+- The current day and hour is just the ones a certain user saw most of their impressions. It tells nothing about the distribution of impressions across days and hours. A user could have seen 50% of their impressions on Monday and 50% on Tuesday, but they would be categorized as a Monday user. A more granular analysis that looks at the distribution of impressions across days and hours for each user could provide deeper insights into when the campaign is most effective. After all, people are probably swayed by multiple touchpoints, not just the one they see most.
+- Randomize the unrandomized mode_impr_day and mode_impr_hour variables in a future experiment to enable causal inference on timing effects. Understandably, these are hard to randomize as when someone sees an impression is more up to them (and how algorithms work) than to the advertiser.
+- We've established that the campaign has a positive ROI overall, but we haven't yet determined the optimal budget allocation across different timing and frequency segments. A next step could be to use the estimated lift by day/hour/frequency to model how reallocating spend towards higher-performing segments would impact overall ROI. Our current IPW helps with this by providing scores that can be used to predict lift for different user profiles, but a more explicit optimization model could be developed to recommend specific budget shifts.
+- We can use scoring and the law of limited supply (which we have ignored thus far), to see if we can predict which users are most likely to convert and target them more aggressively, while reducing spend on users who are less likely to convert. The worst case is there is no clear ranking of users by predicted conversion likelihood, but if there is a strong signal, this could be a powerful way to further optimize ROI.
+
 
 ## Repository Structure
 - [Rocket_Fuel_Case.ipynb](Rocket_Fuel_Case.ipynb): full analysis notebook
